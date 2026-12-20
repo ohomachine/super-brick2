@@ -11,8 +11,8 @@ public class GhostBlock : MonoBehaviour
     [SerializeField] private float supportTolerance = 0.05f;
 
     [Header("êF")]
-    [SerializeField] private Color normalColor = new Color(0.3f, 0.8f, 1f, 0.35f);
-    [SerializeField] private Color highlightColor = new Color(0.4f, 1f, 0.4f, 0.6f);
+    [SerializeField] private Color normalColor = new Color(0.3f, 0.8f, 1f, 0.3f);
+    [SerializeField] private Color highlightColor = new Color(0.4f, 1f, 0.4f, 0.3f);
 
     public Grabbable Occupant { get; private set; }
 
