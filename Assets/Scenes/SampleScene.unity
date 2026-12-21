@@ -1298,7 +1298,7 @@ MonoBehaviour:
   snapDistance: 0.4
   tangentAxis: 0
   layerCount: 80
-  startRadius: 18
+  startRadius: 20
   radiusStep: 0.1
   minRadius: 1
   twistPerLayer: 1

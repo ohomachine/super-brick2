@@ -65,16 +65,22 @@ public class GhostBlock : MonoBehaviour
         return false;
     }
 
+    /// <summary>ブロックが設置された／持ち上げられたときに呼ばれる</summary>
+    public event System.Action<GhostBlock> Occupied;
+    public event System.Action<GhostBlock> Vacated;
+
     public void Occupy(Grabbable g)
     {
         Occupant = g;
         SetVisible(false);
+        Occupied?.Invoke(this);
     }
 
     public void Vacate()
     {
         Occupant = null;
         SetVisible(true);
+        Vacated?.Invoke(this);
     }
 
     public void SetHighlight(bool on)

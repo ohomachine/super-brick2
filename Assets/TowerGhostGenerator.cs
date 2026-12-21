@@ -3,13 +3,14 @@ using UnityEngine;
 
 /// <summary>
 /// 円形に積み上げる塔のゴーストを生成する。
+/// ゴーストは「置ける場所（最下段、または真下にブロックが設置済みの場所）」だけ表示する。
 /// 空のオブジェクトを塔の足元の中心（地面の高さ）に置いて付ける。
 /// </summary>
 public class TowerGhostGenerator : MonoBehaviour
 {
     public enum TangentAxis
     {
-        LocalZ, // ブロックのZ軸（長い辺0.775）を円周方向に向ける（壁が薄く、レンガ積みらしい並び）
+        LocalZ, // ブロックのZ軸（長い辺）を円周方向に向ける
         LocalX  // ブロックのX軸を円周方向に向ける（Z軸が外向きになる）
     }
 
@@ -39,8 +40,22 @@ public class TowerGhostGenerator : MonoBehaviour
 
     [SerializeField] private bool generateOnStart = true;
 
-    /// <summary>生成したゴースト全体の親</summary>
+    /// <summary>ゴースト全体の親</summary>
     public Transform GhostRoot { get; private set; }
+
+    /// <summary>ブロック1個ぶんの「置き場所」のデータ（ゴースト本体は必要になってから作る）</summary>
+    private class Slot
+    {
+        public int layer;
+        public Vector3 pos;
+        public Quaternion rot;
+        public readonly List<Slot> supporters = new List<Slot>();  // 真下で支えになる置き場所
+        public readonly List<Slot> dependents = new List<Slot>();  // 自分の上に乗る置き場所
+        public GhostBlock ghost;
+        public bool occupied;
+    }
+
+    private readonly List<Slot> slots = new List<Slot>();
 
     private void Start()
     {
@@ -59,27 +74,141 @@ public class TowerGhostGenerator : MonoBehaviour
         GhostRoot = new GameObject("TowerGhosts").transform;
         GhostRoot.SetParent(transform, false);
 
-        int count = 0;
-        foreach (var (pos, rot) in Layout(size))
-        {
-            var ghost = new GameObject("Ghost");
-            ghost.transform.SetParent(GhostRoot, false);
-            ghost.transform.localPosition = pos;
-            ghost.transform.localRotation = rot;
-            ghost.transform.localScale = blockPrefab.transform.localScale;
+        BuildSlots(size);
 
-            CopyMeshes(blockPrefab.transform, ghost.transform);
+        // 最下段だけ最初から出す
+        foreach (var s in slots)
+            if (s.layer == 0) CreateGhost(s);
 
-            // メッシュを作り終えてから GhostBlock を付ける
-            ghost.AddComponent<GhostBlock>().Setup(blockPrefab.blockType, snapDistance);
-            count++;
-        }
-
-        Debug.Log($"TowerGhostGenerator: ゴーストを {count} 個生成しました（必要なブロック数の目安）");
+        Debug.Log($"TowerGhostGenerator: 置き場所 {slots.Count} 個（必要なブロック数の目安）、最初に出すゴースト {CountLayer0()} 個");
     }
 
-    /// <summary>各ブロックの位置と向き（このオブジェクトからの相対）を段ごとに計算する</summary>
-    private IEnumerable<(Vector3 pos, Quaternion rot)> Layout(Vector3 size)
+    private int CountLayer0()
+    {
+        int c = 0;
+        foreach (var s in slots) if (s.layer == 0) c++;
+        return c;
+    }
+
+    // ---------- 置き場所データの作成 ----------
+
+    private void BuildSlots(Vector3 size)
+    {
+        slots.Clear();
+
+        var byLayer = new List<List<Slot>>();
+        foreach (var (layer, pos, rot) in Layout(size))
+        {
+            while (byLayer.Count <= layer) byLayer.Add(new List<Slot>());
+            var s = new Slot { layer = layer, pos = pos, rot = rot };
+            byLayer[layer].Add(s);
+            slots.Add(s);
+        }
+
+        // 真下の段のうち、水平方向で近いものを「支え」とする
+        float along = tangentAxis == TangentAxis.LocalZ ? size.z : size.x;
+        float maxDist = along * 0.8f;
+
+        for (int i = 1; i < byLayer.Count; i++)
+        {
+            foreach (var upper in byLayer[i])
+            {
+                foreach (var lower in byLayer[i - 1])
+                {
+                    Vector3 d = upper.pos - lower.pos;
+                    d.y = 0f;
+                    if (d.magnitude <= maxDist)
+                    {
+                        upper.supporters.Add(lower);
+                        lower.dependents.Add(upper);
+                    }
+                }
+            }
+        }
+    }
+
+    // ---------- ゴーストの出し入れ ----------
+
+    private void CreateGhost(Slot s)
+    {
+        var obj = new GameObject("Ghost");
+        obj.transform.SetParent(GhostRoot, false);
+        obj.transform.localPosition = s.pos;
+        obj.transform.localRotation = s.rot;
+        obj.transform.localScale = blockPrefab.transform.localScale;
+
+        CopyMeshes(blockPrefab.transform, obj.transform);
+
+        // メッシュを作り終えてから GhostBlock を付ける
+        var gb = obj.AddComponent<GhostBlock>();
+        gb.Setup(blockPrefab.blockType, snapDistance);
+        gb.Occupied += _ => OnSlotOccupied(s);
+        gb.Vacated += _ => OnSlotVacated(s);
+        s.ghost = gb;
+    }
+
+    private void OnSlotOccupied(Slot s)
+    {
+        s.occupied = true;
+        foreach (var d in s.dependents) RefreshSlot(d);   // 上の段のゴーストを出す
+    }
+
+    private void OnSlotVacated(Slot s)
+    {
+        s.occupied = false;
+        RefreshSlot(s); // 自分の支えが無ければゴーストを隠す
+
+        foreach (var d in s.dependents)
+        {
+            // 上に設置済みで、支えを失ったブロックは落とす。それ以外はゴーストの出し入れだけ
+            if (d.occupied && !HasOccupiedSupporter(d)) DropBlock(d);
+            else RefreshSlot(d);
+        }
+    }
+
+    private static bool HasOccupiedSupporter(Slot s)
+    {
+        return s.layer == 0 || s.supporters.Exists(p => p.occupied);
+    }
+
+    /// <summary>設置済みのブロックを固定から外して、重力で落とす</summary>
+    private void DropBlock(Slot s)
+    {
+        Grabbable g = s.ghost.Occupant;
+        if (g == null) return;
+
+        g.SnappedGhost = null;
+
+        Rigidbody rb = g.Body;
+        rb.isKinematic = false;
+        rb.useGravity = true;
+
+        // ゴーストを空きに戻す（これでさらに上のブロックの支え判定も連鎖して行われる）
+        s.ghost.Vacate();
+    }
+
+    /// <summary>この置き場所のゴーストを、出す／隠す／作る</summary>
+    private void RefreshSlot(Slot s)
+    {
+        if (s.occupied) return; // 設置済みは触らない
+
+        bool available = s.layer == 0 || s.supporters.Exists(p => p.occupied);
+
+        if (available)
+        {
+            if (s.ghost == null) CreateGhost(s);
+            else s.ghost.gameObject.SetActive(true);
+        }
+        else if (s.ghost != null)
+        {
+            s.ghost.gameObject.SetActive(false);
+        }
+    }
+
+    // ---------- 配置の計算 ----------
+
+    /// <summary>各ブロックの段・位置・向き（このオブジェクトからの相対）を計算する</summary>
+    private IEnumerable<(int layer, Vector3 pos, Quaternion rot)> Layout(Vector3 size)
     {
         // 円周方向の長さ(along)と、壁の厚み(across)
         float along = tangentAxis == TangentAxis.LocalZ ? size.z : size.x;
@@ -109,7 +238,7 @@ public class TowerGhostGenerator : MonoBehaviour
                     ? Quaternion.LookRotation(tangent, Vector3.up)  // Z=円周方向, X=外向き
                     : Quaternion.LookRotation(radial, Vector3.up);  // Z=外向き, X=円周方向
 
-                yield return (radial * radius + Vector3.up * y, rot);
+                yield return (i, radial * radius + Vector3.up * y, rot);
             }
         }
     }
@@ -155,13 +284,13 @@ public class TowerGhostGenerator : MonoBehaviour
             b.z != 0f ? a.z / b.z : 1f);
     }
 
-    /// <summary>オブジェクトを選択している間、再生前でも配置をワイヤーで確認できる</summary>
+    /// <summary>オブジェクトを選択している間、再生前でも全体の配置をワイヤーで確認できる</summary>
     private void OnDrawGizmosSelected()
     {
         if (!TryGetBlockSize(out Vector3 size)) return;
 
         Gizmos.color = new Color(0.3f, 0.8f, 1f, 0.8f);
-        foreach (var (pos, rot) in Layout(size))
+        foreach (var (layer, pos, rot) in Layout(size))
         {
             Gizmos.matrix = transform.localToWorldMatrix * Matrix4x4.TRS(pos, rot, Vector3.one);
             Gizmos.DrawWireCube(Vector3.zero, size);
