@@ -283,7 +283,7 @@ Transform:
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
   m_LocalPosition: {x: 0, y: 0, z: 0}
-  m_LocalScale: {x: 100, y: 1, z: 100}
+  m_LocalScale: {x: 200, y: 1, z: 200}
   m_ConstrainProportionsScale: 0
   m_Children: []
   m_Father: {fileID: 0}
@@ -603,8 +603,8 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::BlockGrabber
   cameraTransform: {fileID: 330585546}
-  reachDistance: 4
-  holdDistance: 2.5
+  reachDistance: 3
+  holdDistance: 2
   followSpeed: 15
   maxSpeed: 20
 --- !u!1 &410087039
@@ -1231,72 +1231,15 @@ MonoBehaviour:
   lineWidth: 0.01
   snapDistance: 0.4
   tangentAxis: 0
-  layerCount: 80
+  layerCount: 150
   startRadius: 20
-  radiusStep: 0.1
+  radiusStep: 0.08
   minRadius: 1
-  twistPerLayer: 1
+  twistPerLayer: 8
   halfBrickStagger: 0
   autoBlockCount: 1
   blocksPerLayer: 24
   generateOnStart: 1
---- !u!1001 &1880732710
-PrefabInstance:
-  m_ObjectHideFlags: 0
-  serializedVersion: 2
-  m_Modification:
-    serializedVersion: 3
-    m_TransformParent: {fileID: 0}
-    m_Modifications:
-    - target: {fileID: 1459552484496554263, guid: 9a2707bb30daa8857cea7d7bad035b8d, type: 3}
-      propertyPath: m_Name
-      value: SM_Floor_NarrowGarage_546_01
-      objectReference: {fileID: 0}
-    - target: {fileID: 2719570687251022860, guid: 9a2707bb30daa8857cea7d7bad035b8d, type: 3}
-      propertyPath: m_LocalPosition.x
-      value: 4.3800497
-      objectReference: {fileID: 0}
-    - target: {fileID: 2719570687251022860, guid: 9a2707bb30daa8857cea7d7bad035b8d, type: 3}
-      propertyPath: m_LocalPosition.y
-      value: 0.50000006
-      objectReference: {fileID: 0}
-    - target: {fileID: 2719570687251022860, guid: 9a2707bb30daa8857cea7d7bad035b8d, type: 3}
-      propertyPath: m_LocalPosition.z
-      value: -6.277333
-      objectReference: {fileID: 0}
-    - target: {fileID: 2719570687251022860, guid: 9a2707bb30daa8857cea7d7bad035b8d, type: 3}
-      propertyPath: m_LocalRotation.w
-      value: 1
-      objectReference: {fileID: 0}
-    - target: {fileID: 2719570687251022860, guid: 9a2707bb30daa8857cea7d7bad035b8d, type: 3}
-      propertyPath: m_LocalRotation.x
-      value: 0
-      objectReference: {fileID: 0}
-    - target: {fileID: 2719570687251022860, guid: 9a2707bb30daa8857cea7d7bad035b8d, type: 3}
-      propertyPath: m_LocalRotation.y
-      value: 0
-      objectReference: {fileID: 0}
-    - target: {fileID: 2719570687251022860, guid: 9a2707bb30daa8857cea7d7bad035b8d, type: 3}
-      propertyPath: m_LocalRotation.z
-      value: 0
-      objectReference: {fileID: 0}
-    - target: {fileID: 2719570687251022860, guid: 9a2707bb30daa8857cea7d7bad035b8d, type: 3}
-      propertyPath: m_LocalEulerAnglesHint.x
-      value: 0
-      objectReference: {fileID: 0}
-    - target: {fileID: 2719570687251022860, guid: 9a2707bb30daa8857cea7d7bad035b8d, type: 3}
-      propertyPath: m_LocalEulerAnglesHint.y
-      value: 0
-      objectReference: {fileID: 0}
-    - target: {fileID: 2719570687251022860, guid: 9a2707bb30daa8857cea7d7bad035b8d, type: 3}
-      propertyPath: m_LocalEulerAnglesHint.z
-      value: 0
-      objectReference: {fileID: 0}
-    m_RemovedComponents: []
-    m_RemovedGameObjects: []
-    m_AddedGameObjects: []
-    m_AddedComponents: []
-  m_SourcePrefab: {fileID: 100100000, guid: 9a2707bb30daa8857cea7d7bad035b8d, type: 3}
 --- !u!1001 &2048135818
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -1362,7 +1305,6 @@ SceneRoots:
   - {fileID: 832575519}
   - {fileID: 196910745}
   - {fileID: 389450321}
-  - {fileID: 1880732710}
   - {fileID: 1740028319}
   - {fileID: 705069054}
   - {fileID: 1141041106}
