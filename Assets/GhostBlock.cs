@@ -11,8 +11,8 @@ public class GhostBlock : MonoBehaviour
     [SerializeField] private float supportTolerance = 0.05f;
 
     [Header("êF")]
-    [SerializeField] private Color normalColor = new Color(0.3f, 0.8f, 1f, 0.3f);
-    [SerializeField] private Color highlightColor = new Color(0.4f, 1f, 0.4f, 0.3f);
+    [SerializeField] private Color normalColor = Color.white;
+    [SerializeField] private Color highlightColor = new Color(0.4f, 1f, 0.4f, 1f);
 
     public Grabbable Occupant { get; private set; }
 
@@ -88,7 +88,12 @@ public class GhostBlock : MonoBehaviour
         Color c = on ? highlightColor : normalColor;
         block.SetColor(BaseColorId, c);
         block.SetColor(ColorId, c);
-        foreach (var r in renderers) r.SetPropertyBlock(block);
+
+        foreach (var r in renderers)
+        {
+            if (r is LineRenderer lr) { lr.startColor = c; lr.endColor = c; }
+            else r.SetPropertyBlock(block);
+        }
     }
 
     private void SetVisible(bool visible)

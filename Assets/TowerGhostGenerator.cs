@@ -17,7 +17,9 @@ public class TowerGhostGenerator : MonoBehaviour
     [Header("ブロック")]
     [Tooltip("運ぶ本物のブロックのプレハブ（Grabbable と BoxCollider が必要）")]
     [SerializeField] private Grabbable blockPrefab;
-    [SerializeField] private Material ghostMaterial;
+    [Header("点線の枠")]
+    [SerializeField] private float dashLength = 0.06f;   // 線1本の長さ（すき間も同じ長さ）
+    [SerializeField] private float lineWidth = 0.015f;
     [SerializeField] private float snapDistance = 0.4f;
     [SerializeField] private TangentAxis tangentAxis = TangentAxis.LocalZ;
 
@@ -56,6 +58,8 @@ public class TowerGhostGenerator : MonoBehaviour
     }
 
     private readonly List<Slot> slots = new List<Slot>();
+    private Vector3 blockSize;
+    private Material dashMaterial;
 
     private void Start()
     {
@@ -69,6 +73,8 @@ public class TowerGhostGenerator : MonoBehaviour
             Debug.LogError("TowerGhostGenerator: blockPrefab（BoxCollider付き）を設定してください");
             return;
         }
+        blockSize = size;                                      // ← 追加
+        dashMaterial = DashedBox.CreateMaterial(dashLength);   // ← 追加
 
         if (GhostRoot != null) Destroy(GhostRoot.gameObject);
         GhostRoot = new GameObject("TowerGhosts").transform;
@@ -135,11 +141,10 @@ public class TowerGhostGenerator : MonoBehaviour
         obj.transform.SetParent(GhostRoot, false);
         obj.transform.localPosition = s.pos;
         obj.transform.localRotation = s.rot;
-        obj.transform.localScale = blockPrefab.transform.localScale;
 
-        CopyMeshes(blockPrefab.transform, obj.transform);
+        // 点線の枠を作ってから GhostBlock を付ける（Awake でRendererを集めるため）
+        DashedBox.Create(obj.transform, blockSize, dashMaterial, lineWidth);
 
-        // メッシュを作り終えてから GhostBlock を付ける
         var gb = obj.AddComponent<GhostBlock>();
         gb.Setup(blockPrefab.blockType, snapDistance);
         gb.Occupied += _ => OnSlotOccupied(s);
@@ -252,38 +257,7 @@ public class TowerGhostGenerator : MonoBehaviour
         size = Vector3.Scale(box.size, blockPrefab.transform.localScale);
         return true;
     }
-
-    /// <summary>プレハブ配下の見た目（MeshFilter）をゴースト側に複製する</summary>
-    private void CopyMeshes(Transform src, Transform dst)
-    {
-        foreach (var mf in src.GetComponentsInChildren<MeshFilter>())
-        {
-            if (mf.sharedMesh == null) continue;
-
-            var child = new GameObject(mf.name);
-            child.transform.SetParent(dst, false);
-            child.transform.localPosition = src.InverseTransformPoint(mf.transform.position);
-            child.transform.localRotation = Quaternion.Inverse(src.rotation) * mf.transform.rotation;
-            child.transform.localScale = DivideSafe(mf.transform.lossyScale, src.lossyScale);
-
-            child.AddComponent<MeshFilter>().sharedMesh = mf.sharedMesh;
-            var mr = child.AddComponent<MeshRenderer>();
-
-            var mats = new Material[mf.sharedMesh.subMeshCount];
-            for (int i = 0; i < mats.Length; i++) mats[i] = ghostMaterial;
-            mr.sharedMaterials = mats;
-            mr.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
-        }
-    }
-
-    private static Vector3 DivideSafe(Vector3 a, Vector3 b)
-    {
-        return new Vector3(
-            b.x != 0f ? a.x / b.x : 1f,
-            b.y != 0f ? a.y / b.y : 1f,
-            b.z != 0f ? a.z / b.z : 1f);
-    }
-
+    
     /// <summary>オブジェクトを選択している間、再生前でも全体の配置をワイヤーで確認できる</summary>
     private void OnDrawGizmosSelected()
     {
