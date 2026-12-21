@@ -1297,9 +1297,9 @@ MonoBehaviour:
   ghostMaterial: {fileID: 2100000, guid: ad1ccdffe1323de418d90029bb1dc391, type: 2}
   snapDistance: 0.4
   tangentAxis: 0
-  layerCount: 100
-  startRadius: 20
-  radiusStep: 0.05
+  layerCount: 80
+  startRadius: 18
+  radiusStep: 0.1
   minRadius: 1
   twistPerLayer: 1
   halfBrickStagger: 0
