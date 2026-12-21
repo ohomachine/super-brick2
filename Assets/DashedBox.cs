@@ -16,20 +16,27 @@ public static class DashedBox
     /// <summary>点線用のマテリアル。dashLength は線1本の長さ（すき間も同じ長さ）</summary>
     public static Material CreateMaterial(float dashLength)
     {
-        // 左半分が線、右半分が透明の 2x1 テクスチャを繰り返して点線にする
-        var tex = new Texture2D(2, 1, TextureFormat.RGBA32, false);
-        tex.SetPixels32(new[]
+        // Tile モードでは、テクスチャは1m進むごとに1回繰り返される。
+        // Sprites/Default はタイリング設定を無視するので、1mぶんの点線の模様をテクスチャに直接描く。
+        int periods = Mathf.Clamp(Mathf.RoundToInt(1f / (dashLength * 2f)), 1, 1000);
+        const int pixelsPerHalf = 2;
+        int width = periods * pixelsPerHalf * 2;
+
+        var pixels = new Color32[width];
+        for (int x = 0; x < width; x++)
         {
-            new Color32(255, 255, 255, 255),
-            new Color32(255, 255, 255, 0)
-        });
+            bool on = (x / pixelsPerHalf) % 2 == 0;   // 線とすき間を交互に
+            pixels[x] = new Color32(255, 255, 255, on ? (byte)255 : (byte)0);
+        }
+
+        var tex = new Texture2D(width, 1, TextureFormat.RGBA32, false);
+        tex.SetPixels32(pixels);
         tex.wrapMode = TextureWrapMode.Repeat;
         tex.filterMode = FilterMode.Point;
         tex.Apply();
 
         var mat = new Material(Shader.Find("Sprites/Default"));
         mat.mainTexture = tex;
-        mat.mainTextureScale = new Vector2(1f / (dashLength * 2f), 1f);
         return mat;
     }
 
