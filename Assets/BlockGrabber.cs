@@ -67,7 +67,9 @@ public class BlockGrabber : MonoBehaviour
         if (!Physics.Raycast(cameraTransform.position, cameraTransform.forward, out RaycastHit hit,
                 reachDistance, ~0, QueryTriggerInteraction.Ignore)) return null;
 
-        return hit.collider.GetComponentInParent<Grabbable>(); // 地面などは null
+        var g = hit.collider.GetComponentInParent<Grabbable>(); // 地面などは null
+        if (g == null || g.Locked) return null;                 // 設置済みのブロックは掴めない
+        return g;
     }
 
     private void SetHovered(Grabbable g)
@@ -118,6 +120,7 @@ public class BlockGrabber : MonoBehaviour
             candidate.SetHighlight(false);
             g.transform.SetPositionAndRotation(candidate.transform.position, candidate.transform.rotation);
             rb.isKinematic = true;
+            g.Locked = true;                 // ← 追加：これ以降は掴めない
             candidate.Occupy(g);
             g.SnappedGhost = candidate;
         }

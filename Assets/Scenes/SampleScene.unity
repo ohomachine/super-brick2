@@ -1703,7 +1703,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::BlockSpawner
   prefab: {fileID: 7888736762792824191, guid: f434cd8a6de2c41429c20e51815280a5, type: 3}
-  count: 8000
+  count: 16000
   slope: 0.6
   roughness: 5
 --- !u!1001 &654747563

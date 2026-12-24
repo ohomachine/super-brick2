@@ -17,18 +17,20 @@ public class Grabbable : MonoBehaviour
     /// <summary>今ゴーストに設置されているならそのゴースト</summary>
     public GhostBlock SnappedGhost { get; set; }
 
+    /// <summary>正しい位置に設置済みで、もう掴めない</summary>
+    public bool Locked { get; set; }
+
     private LineRenderer outline;
     private static Material outlineMaterial;
 
     private void Awake()
     {
         Body = GetComponent<Rigidbody>();
-        CreateOutline();
     }
 
-    /// <summary>枠線の表示・非表示</summary>
     public void SetHighlighted(bool on)
     {
+        if (on && outline == null) CreateOutline();   // 初めて視線を向けられたときに作る
         if (outline != null) outline.enabled = on;
     }
 
