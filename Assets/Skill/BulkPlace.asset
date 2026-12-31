@@ -13,7 +13,7 @@ MonoBehaviour:
   m_Name: BulkPlace
   m_EditorClassIdentifier: Assembly-CSharp::SkillData
   displayName: "\u4E00\u62EC\u8A2D\u7F6E"
-  description: 
+  description: "\u4E00\u62EC\u8A2D\u7F6E"
   icon: {fileID: 0}
   costs: 00000000000000000000000000000000i
   prerequisites: []

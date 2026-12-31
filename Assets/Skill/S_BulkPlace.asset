@@ -13,4 +13,4 @@ MonoBehaviour:
   m_Name: S_BulkPlace
   m_EditorClassIdentifier: Assembly-CSharp::StatEffect
   key: unlock.bulkplace
-  amountPerLevel: 1
+  amountPerLevel: 100

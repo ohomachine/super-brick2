@@ -13,4 +13,4 @@ MonoBehaviour:
   m_Name: S_GrabbableAmount
   m_EditorClassIdentifier: Assembly-CSharp::StatEffect
   key: carry.capacity
-  amountPerLevel: 1
+  amountPerLevel: 100

@@ -14,6 +14,13 @@ public class SkillTreeUI : MonoBehaviour
     [SerializeField] private GameObject panel;       // ツリー画面全体（開閉する）
     [SerializeField] private RectTransform content;  // ノードを置く親（線もここに作る）
 
+    [Header("同じスキルの縦の並び")]
+    [Tooltip("2レベル目以降のノードが伸びていく向き。(0,1)=上、(0,-1)=下")]
+    [SerializeField] private Vector2 levelDirection = Vector2.up;
+    [SerializeField] private float levelSpacing = 100f;
+    [Tooltip("現在のレベル表示の位置（1レベル目のノードの中心からの距離）")]
+    [SerializeField] private Vector2 levelTextOffset = new Vector2(110f, 0f);
+
     [Header("表示（どれも任意）")]
     [SerializeField] private Text pointsText;
     [SerializeField] private Text detailText;
@@ -22,9 +29,11 @@ public class SkillTreeUI : MonoBehaviour
 
     [SerializeField] private KeyCode toggleKey = KeyCode.Tab;
 
-    private class Link { public Image image; public SkillNodeUI from, to; }
+    // 線: skill のレベルが needLevel 以上なら、明るい色にする
+    private class Link { public Image image; public SkillNodeUI from, to; public SkillData skill; public int needLevel; }
 
     private readonly List<SkillNodeUI> nodes = new List<SkillNodeUI>();
+    private readonly Dictionary<SkillData, List<SkillNodeUI>> columns = new Dictionary<SkillData, List<SkillNodeUI>>();
     private readonly List<Link> links = new List<Link>();
     private SkillNodeUI hovered;
     private float prevTimeScale = 1f;
@@ -35,11 +44,33 @@ public class SkillTreeUI : MonoBehaviour
         if (manager == null) manager = FindOne<SkillTreeManager>();
         if (progress == null) progress = FindOne<PlayerProgress>();
 
-        content.GetComponentsInChildren(true, nodes);
-        foreach (var n in nodes)
+        // 手で置いたノード（1レベル目）を集めて、2レベル目以降を縦に複製する
+        var heads = new List<SkillNodeUI>();
+        content.GetComponentsInChildren(true, heads);
+
+        foreach (var head in heads)
         {
-            n.Init(this);
-            manager.Register(n.Skill);
+            if (head.Skill == null) continue;
+
+            manager.Register(head.Skill);
+            head.Init(this, 0);
+
+            var column = new List<SkillNodeUI> { head };
+            nodes.Add(head);
+
+            Vector2 step = levelDirection.normalized * levelSpacing;
+            for (int i = 1; i < head.Skill.MaxLevel; i++)
+            {
+                var clone = Instantiate(head, head.transform.parent);
+                clone.name = $"{head.name}_Lv{i + 1}";
+                clone.Rect.anchoredPosition = head.Rect.anchoredPosition + step * i;
+                clone.Init(this, i);
+                column.Add(clone);
+                nodes.Add(clone);
+            }
+
+            columns[head.Skill] = column;
+            head.CreateSideText(levelTextOffset); // 複製が終わってから作る（複製に含めないため）
         }
 
         BuildLines();
@@ -137,9 +168,13 @@ public class SkillTreeUI : MonoBehaviour
 
         foreach (var l in links)
         {
-            bool active = manager.GetLevel(l.from.Skill) >= l.to.Skill.prerequisiteLevel;
+            bool active = manager.GetLevel(l.skill) >= l.needLevel;
             l.image.color = style == null ? Color.white : (active ? style.lineActiveColor : style.lineColor);
         }
+
+        // ノードの横に、現在のレベルを表示
+        foreach (var kv in columns)
+            kv.Value[0].SetSideText($"Lv {manager.GetLevel(kv.Key)} / {kv.Key.MaxLevel}");
 
         if (pointsText != null) pointsText.text = $"ポイント: {progress.Points}";
         UpdateDetail();
@@ -175,32 +210,39 @@ public class SkillTreeUI : MonoBehaviour
 
     // ---------- 線 ----------
 
-    /// <summary>前提の関係ごとに、線のImageを作る</summary>
     private void BuildLines()
     {
-        var bySkill = new Dictionary<SkillData, SkillNodeUI>();
-        foreach (var n in nodes)
-            if (n.Skill != null) bySkill[n.Skill] = n;
-
-        foreach (var to in nodes)
+        foreach (var kv in columns)
         {
-            if (to.Skill == null || to.Skill.prerequisites == null) continue;
+            SkillData skill = kv.Key;
+            List<SkillNodeUI> col = kv.Value;
 
-            foreach (var p in to.Skill.prerequisites)
+            // 同じスキルのレベル同士を、縦につなぐ
+            for (int i = 0; i + 1 < col.Count; i++)
+                AddLink(col[i], col[i + 1], skill, i + 1);
+
+            // 前提のスキルの「必要なレベルのノード」から、このスキルの1レベル目へ
+            if (skill.prerequisites == null) continue;
+            foreach (var p in skill.prerequisites)
             {
-                if (p == null || !bySkill.TryGetValue(p, out var from)) continue;
-
-                var go = new GameObject("Line", typeof(RectTransform), typeof(Image));
-                go.transform.SetParent(content, false);
-                go.transform.SetAsFirstSibling(); // ノードの後ろに描く
-
-                var img = go.GetComponent<Image>();
-                img.raycastTarget = false;
-                if (style != null) img.material = style.lineMaterial;
-
-                links.Add(new Link { image = img, from = from, to = to });
+                if (p == null || !columns.TryGetValue(p, out var pcol)) continue;
+                int idx = Mathf.Clamp(skill.prerequisiteLevel - 1, 0, pcol.Count - 1);
+                AddLink(pcol[idx], col[0], p, skill.prerequisiteLevel);
             }
         }
+    }
+
+    private void AddLink(SkillNodeUI from, SkillNodeUI to, SkillData skill, int needLevel)
+    {
+        var go = new GameObject("Line", typeof(RectTransform), typeof(Image));
+        go.transform.SetParent(content, false);
+        go.transform.SetAsFirstSibling(); // ノードの後ろに描く
+
+        var img = go.GetComponent<Image>();
+        img.raycastTarget = false;
+        if (style != null) img.material = style.lineMaterial;
+
+        links.Add(new Link { image = img, from = from, to = to, skill = skill, needLevel = needLevel });
     }
 
     /// <summary>ノードの位置から、線の位置・長さ・角度を決める</summary>

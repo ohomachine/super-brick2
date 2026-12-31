@@ -13,9 +13,9 @@ MonoBehaviour:
   m_Name: GrabbableAmount
   m_EditorClassIdentifier: Assembly-CSharp::SkillData
   displayName: "\u3064\u304B\u3081\u308B\u6570"
-  description: 
+  description: "\u3064\u304B\u3081\u308B\u6570"
   icon: {fileID: 0}
-  costs: 010000000200000003000000i
+  costs: 000000000200000003000000i
   prerequisites: []
   prerequisiteLevel: 1
   effects:

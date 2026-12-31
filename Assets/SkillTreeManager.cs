@@ -47,6 +47,15 @@ public class SkillTreeManager : MonoBehaviour
         return progress.Points >= s.costs[lv] ? NodeState.Available : NodeState.Unaffordable;
     }
 
+    /// <summary>縦に並んだ index 番目（0始まり）のノードの状態</summary>
+    public NodeState GetNodeState(SkillData s, int index)
+    {
+        int lv = GetLevel(s);
+        if (index < lv) return lv >= s.MaxLevel ? NodeState.Maxed : NodeState.Owned;
+        if (index > lv || !PrerequisitesMet(s)) return NodeState.Locked;
+        return progress.Points >= s.costs[index] ? NodeState.Available : NodeState.Unaffordable;
+    }
+
     public bool TryBuy(SkillData s, out string reason)
     {
         reason = "";

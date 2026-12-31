@@ -9,7 +9,6 @@ using UnityEngine;
 /// </summary>
 public class BlockGrabber : MonoBehaviour
 {
-    public enum BulkDirection { Right, Left }
 
     [SerializeField] private Transform cameraTransform;
     [SerializeField] private float holdDistance = 2.5f;
@@ -28,8 +27,6 @@ public class BlockGrabber : MonoBehaviour
     [Header("一括設置（輪に沿って）")]
     [Tooltip("テスト用: スキルを取得していなくても一括設置を有効にする")]
     [SerializeField] private bool bulkAlwaysOn = false;
-    [Tooltip("最初のゴーストから、プレイヤーから見てどちら回りに並べるか")]
-    [SerializeField] private BulkDirection bulkDirection = BulkDirection.Right;
     [Tooltip("同じ段とみなす高さの差")]
     [SerializeField] private float bulkLayerTolerance = 0.1f;
 
@@ -48,9 +45,13 @@ public class BlockGrabber : MonoBehaviour
     // 抱えたまま左クリックしたら置かれる予定のゴースト（先頭が、狙っているゴースト）
     private readonly List<GhostBlock> aimPlan = new List<GhostBlock>();
     private readonly List<GhostBlock> newPlan = new List<GhostBlock>();
-    private readonly List<KeyValuePair<float, GhostBlock>> orderBuf = new List<KeyValuePair<float, GhostBlock>>();
+
+    // ↓ orderBuf の行を消して、ここに入れる
+    private readonly List<KeyValuePair<float, GhostBlock>> sideA = new List<KeyValuePair<float, GhostBlock>>();
+    private readonly List<KeyValuePair<float, GhostBlock>> sideB = new List<KeyValuePair<float, GhostBlock>>();
 
     private int Total => carried.Count + (held != null ? 1 : 0);
+
 
     private void Awake()
     {
@@ -317,7 +318,8 @@ public class BlockGrabber : MonoBehaviour
 
     /// <summary>
     /// 置く予定のゴーストの一覧を作る。先頭は狙ったゴースト。
-    /// 一括設置が有効なら、同じ段の輪に沿って、抱えている数までのゴーストを続ける（距離は問わない）。
+    /// 一括設置が有効なら、同じ段の輪の上で、最初のゴーストの左右に、近い順に交互に広げる。
+    /// 置き済み・支えなしのゴーストに当たったら、その方向の展開は止める。
     /// </summary>
     private void BuildPlan(GhostBlock first, List<GhostBlock> plan)
     {
@@ -331,15 +333,10 @@ public class BlockGrabber : MonoBehaviour
         r0.y = 0f;
         if (r0.sqrMagnitude < 0.0001f) return;
 
-        // 角度が増える向き（Unityでは上から見て時計回り）が、プレイヤーの右を向いているか
-        Vector3 tangent = Vector3.Cross(Vector3.up, r0).normalized;
-        Vector3 camRight = cameraTransform.right;
-        camRight.y = 0f;
-        float sign = Vector3.Dot(tangent, camRight) >= 0f ? 1f : -1f;
-        if (bulkDirection == BulkDirection.Left) sign = -sign;
-
-        // 同じ段・同じ輪のゴーストを、最初のゴーストからの回転角で並べる
-        orderBuf.Clear();
+        // 同じ段・同じ輪のゴーストを、最初のゴーストからの角度で、左右に振り分ける
+        // （置き済みのものも含める。置き済みの場所で、その方向の展開を止めるため）
+        sideA.Clear();
+        sideB.Clear();
         foreach (var gb in GhostBlock.All)
         {
             if (gb == first || gb.RingCenter != center) continue;
@@ -347,22 +344,38 @@ public class BlockGrabber : MonoBehaviour
 
             Vector3 r = gb.transform.position - c;
             r.y = 0f;
-            float delta = Vector3.SignedAngle(r0, r, Vector3.up) * sign;
-            if (delta < 0f) delta += 360f;
-            if (delta < 0.5f) continue;
+            float angle = Vector3.SignedAngle(r0, r, Vector3.up);
+            if (Mathf.Abs(angle) < 0.5f) continue;
 
-            orderBuf.Add(new KeyValuePair<float, GhostBlock>(delta, gb));
+            (angle > 0f ? sideA : sideB).Add(new KeyValuePair<float, GhostBlock>(Mathf.Abs(angle), gb));
         }
-        orderBuf.Sort((a, b) => a.Key.CompareTo(b.Key));
+        sideA.Sort((x, y) => x.Key.CompareTo(y.Key)); // 近い順
+        sideB.Sort((x, y) => x.Key.CompareTo(y.Key));
 
-        // 抱えている数までを、近い順に追加する（空いていて、下に支えがあるものだけ）
+        // 左右に交互に広げる
         Grabbable top = carried[carried.Count - 1];
-        foreach (var kv in orderBuf)
+        int a = 0, b = 0;
+        bool aOpen = true, bOpen = true;
+        while (plan.Count < carried.Count && (aOpen || bOpen))
         {
+            if (aOpen) aOpen = TryExpand(sideA, ref a, plan, top);
             if (plan.Count >= carried.Count) break;
-            if (!kv.Value.IsFree || !kv.Value.HasSupport(top)) continue;
-            plan.Add(kv.Value);
+            if (bOpen) bOpen = TryExpand(sideB, ref b, plan, top);
         }
+    }
+
+    /// <summary>その側の次のゴーストを1つ加える。置けない（置き済み・支えなし・端）なら、その側は終わり</summary>
+    private static bool TryExpand(List<KeyValuePair<float, GhostBlock>> side, ref int index,
+                                  List<GhostBlock> plan, Grabbable top)
+    {
+        if (index >= side.Count) return false;
+
+        GhostBlock gb = side[index].Value;
+        if (!gb.IsFree || !gb.HasSupport(top)) return false;
+
+        plan.Add(gb);
+        index++;
+        return true;
     }
 
     /// <summary>緑のゴーストすべてに、わきのブロックを置く</summary>
@@ -472,5 +485,26 @@ public class BlockGrabber : MonoBehaviour
 #else
         rb.velocity = v;
 #endif
+    }
+
+    // 画面中央の照準。通常は白、拾えるブロックを見ているときは黄、置く予定のゴーストを狙っているときは緑
+    private void OnGUI()
+    {
+        if (Cursor.lockState != CursorLockMode.Locked || SkillTreeUI.IsOpen) return;
+
+        Color c = aimPlan.Count > 0 ? new Color(0.4f, 1f, 0.4f)
+                : hovered != null ? new Color(1f, 0.9f, 0.4f)
+                : Color.white;
+
+        float cx = Screen.width * 0.5f;
+        float cy = Screen.height * 0.5f;
+        Color prev = GUI.color;
+
+        GUI.color = Color.black;                                              // 見やすいように黒い縁
+        GUI.DrawTexture(new Rect(cx - 3f, cy - 3f, 6f, 6f), Texture2D.whiteTexture);
+        GUI.color = c;
+        GUI.DrawTexture(new Rect(cx - 2f, cy - 2f, 4f, 4f), Texture2D.whiteTexture);
+
+        GUI.color = prev;
     }
 }

@@ -1273,6 +1273,9 @@ MonoBehaviour:
   style: {fileID: 0}
   panel: {fileID: 1161776765}
   content: {fileID: 543417693}
+  levelDirection: {x: 0, y: 1}
+  levelSpacing: 100
+  levelTextOffset: {x: 110, y: 0}
   pointsText: {fileID: 0}
   detailText: {fileID: 0}
   messageText: {fileID: 0}
@@ -1550,7 +1553,6 @@ MonoBehaviour:
   carryGap: 0.01
   aimRadius: 0.4
   bulkAlwaysOn: 0
-  bulkDirection: 0
   bulkLayerTolerance: 0.1
 --- !u!114 &389450325
 MonoBehaviour:
@@ -2019,7 +2021,7 @@ RectTransform:
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0.5, y: 0.5}
   m_AnchorMax: {x: 0.5, y: 0.5}
-  m_AnchoredPosition: {x: 5, y: 300}
+  m_AnchoredPosition: {x: 801, y: -7}
   m_SizeDelta: {x: 180, y: 80}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!114 &518777979
@@ -2273,7 +2275,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::BlockSpawner
   prefab: {fileID: 7888736762792824191, guid: f434cd8a6de2c41429c20e51815280a5, type: 3}
-  count: 100
+  count: 1000
   slope: 0.1
   roughness: 1
 --- !u!1001 &654747563

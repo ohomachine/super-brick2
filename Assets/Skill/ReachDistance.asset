@@ -13,7 +13,7 @@ MonoBehaviour:
   m_Name: ReachDistance
   m_EditorClassIdentifier: Assembly-CSharp::SkillData
   displayName: "\u5C4A\u304F\u8DDD\u96E2"
-  description: 
+  description: "\u7BC4\u56F2"
   icon: {fileID: 0}
   costs: 0100000001000000010000000100000001000000010000000100000001000000i
   prerequisites: []
