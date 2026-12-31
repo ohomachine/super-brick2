@@ -1,11 +1,11 @@
-using System.Collections.Generic;
+ï»¿using System.Collections.Generic;
 using UnityEngine;
 
 /// <summary>
-/// ƒvƒŒƒCƒ„[‚É•t‚¯‚éB
-/// ¶ƒNƒŠƒbƒN: E‚¤i‚í‚«‚Öj^–Ú‚Ì‘O‚É‚¿o‚µ‚Ä‚¢‚éƒuƒƒbƒN‚ğ’u‚­^•ø‚¦‚½‚Ü‚Ü‘_‚Á‚½ƒS[ƒXƒg‚É’u‚­
-/// ‰EƒNƒŠƒbƒN: ‚í‚«‚©‚ç1ŒÂo‚·^–Ú‚Ì‘O‚ÌƒuƒƒbƒN‚ğ‚í‚«‚É–ß‚·
-/// R: ‚¿o‚µ’†‚ÌƒuƒƒbƒN‚ğ90“x‰ñ“]
+/// ãƒ—ãƒ¬ã‚¤ãƒ¤ãƒ¼ã«ä»˜ã‘ã‚‹ã€‚
+/// å·¦ã‚¯ãƒªãƒƒã‚¯: æ‹¾ã†ï¼ˆã‚ãã¸ï¼‰ï¼ç›®ã®å‰ã«æŒã¡å‡ºã—ã¦ã„ã‚‹ãƒ–ãƒ­ãƒƒã‚¯ã‚’ç½®ãï¼æŠ±ãˆãŸã¾ã¾ç‹™ã£ãŸã‚´ãƒ¼ã‚¹ãƒˆã«ç½®ã
+/// å³ã‚¯ãƒªãƒƒã‚¯: ã‚ãã‹ã‚‰1å€‹å‡ºã™ï¼ç›®ã®å‰ã®ãƒ–ãƒ­ãƒƒã‚¯ã‚’ã‚ãã«æˆ»ã™
+/// R: æŒã¡å‡ºã—ä¸­ã®ãƒ–ãƒ­ãƒƒã‚¯ã‚’90åº¦å›è»¢
 /// </summary>
 public class BlockGrabber : MonoBehaviour
 {
@@ -15,38 +15,42 @@ public class BlockGrabber : MonoBehaviour
     [SerializeField] private float followSpeed = 15f;
     [SerializeField] private float maxSpeed = 20f;
 
-    [Header("‚í‚«‚É•ø‚¦‚éˆÊ’u")]
-    [Tooltip("ƒvƒŒƒCƒ„[Šî€‚Ìƒ[ƒJƒ‹À•WBY‚Íˆê”Ô‰º‚ÌƒuƒƒbƒN‚Ì’ê‚Ì‚‚³")]
+    [Header("ã‚ãã«æŠ±ãˆã‚‹ä½ç½®")]
+    [Tooltip("ãƒ—ãƒ¬ã‚¤ãƒ¤ãƒ¼åŸºæº–ã®ãƒ­ãƒ¼ã‚«ãƒ«åº§æ¨™ã€‚Yã¯ä¸€ç•ªä¸‹ã®ãƒ–ãƒ­ãƒƒã‚¯ã®åº•ã®é«˜ã•")]
     [SerializeField] private Vector3 carryOffset = new Vector3(0.6f, 0.3f, 0.2f);
     [SerializeField] private float carryGap = 0.01f;
 
-    [Header("‘_‚Á‚Ä’u‚­i•ø‚¦‚½‚Ü‚Ü¶ƒNƒŠƒbƒNj")]
-    [Tooltip("‹ü‚ªƒS[ƒXƒg‚Ì’†S‚©‚ç‚±‚Ì‹——£ˆÈ“à‚ğ’Ê‚Á‚Ä‚¢‚ê‚ÎA‚»‚ÌƒS[ƒXƒg‚ğ‘_‚Á‚Ä‚¢‚é‚Æ‚İ‚È‚·")]
+    [Header("ç‹™ã£ã¦ç½®ãï¼ˆæŠ±ãˆãŸã¾ã¾å·¦ã‚¯ãƒªãƒƒã‚¯ï¼‰")]
+    [Tooltip("è¦–ç·šãŒã‚´ãƒ¼ã‚¹ãƒˆã®ä¸­å¿ƒã‹ã‚‰ã“ã®è·é›¢ä»¥å†…ã‚’é€šã£ã¦ã„ã‚Œã°ã€ãã®ã‚´ãƒ¼ã‚¹ãƒˆã‚’ç‹™ã£ã¦ã„ã‚‹ã¨ã¿ãªã™")]
     [SerializeField] private float aimRadius = 0.4f;
 
-    [Header("ˆêŠ‡İ’ui—Ö‚É‰ˆ‚Á‚Äj")]
-    [Tooltip("ƒeƒXƒg—p: ƒXƒLƒ‹‚ğæ“¾‚µ‚Ä‚¢‚È‚­‚Ä‚àˆêŠ‡İ’u‚ğ—LŒø‚É‚·‚é")]
+    [Header("ä¸€æ‹¬è¨­ç½®ï¼ˆè¼ªã«æ²¿ã£ã¦ï¼‰")]
+    [Tooltip("ãƒ†ã‚¹ãƒˆç”¨: ã‚¹ã‚­ãƒ«ã‚’å–å¾—ã—ã¦ã„ãªãã¦ã‚‚ä¸€æ‹¬è¨­ç½®ã‚’æœ‰åŠ¹ã«ã™ã‚‹")]
     [SerializeField] private bool bulkAlwaysOn = false;
-    [Tooltip("“¯‚¶’i‚Æ‚İ‚È‚·‚‚³‚Ì·")]
+    [Tooltip("åŒã˜æ®µã¨ã¿ãªã™é«˜ã•ã®å·®")]
     [SerializeField] private float bulkLayerTolerance = 0.1f;
+
+    private GhostBlock[] ringSlots = new GhostBlock[0];
+
+    [SerializeField] private bool debugBulk = false;
 
     private PlayerProgress progress;
     private PlayerStats stats;
     private Transform carryRoot;
-    private readonly List<Grabbable> carried = new List<Grabbable>(); // ‚í‚«‚ÌƒuƒƒbƒNi‰º‚©‚ç‡j
+    private readonly List<Grabbable> carried = new List<Grabbable>(); // ã‚ãã®ãƒ–ãƒ­ãƒƒã‚¯ï¼ˆä¸‹ã‹ã‚‰é †ï¼‰
 
-    private Grabbable held;         // –Ú‚Ì‘O‚É‚¿o‚µ‚Ä‚¢‚éƒuƒƒbƒN
-    private Grabbable hovered;      // ‹ü‚Ìæ‚É‚ ‚é’Í‚ß‚éƒuƒƒbƒNi˜gü•\¦’†j
-    private GhostBlock candidate;   // ‚¿o‚µ’†‚ÌƒuƒƒbƒN‚Ìİ’uæ
+    private Grabbable held;         // ç›®ã®å‰ã«æŒã¡å‡ºã—ã¦ã„ã‚‹ãƒ–ãƒ­ãƒƒã‚¯
+    private Grabbable hovered;      // è¦–ç·šã®å…ˆã«ã‚ã‚‹æ´ã‚ã‚‹ãƒ–ãƒ­ãƒƒã‚¯ï¼ˆæ ç·šè¡¨ç¤ºä¸­ï¼‰
+    private GhostBlock candidate;   // æŒã¡å‡ºã—ä¸­ã®ãƒ–ãƒ­ãƒƒã‚¯ã®è¨­ç½®å…ˆ
     private Quaternion rotOffset;
     private Collider[] playerColliders;
     private Collider[] heldColliders;
 
-    // •ø‚¦‚½‚Ü‚Ü¶ƒNƒŠƒbƒN‚µ‚½‚ç’u‚©‚ê‚é—\’è‚ÌƒS[ƒXƒgiæ“ª‚ªA‘_‚Á‚Ä‚¢‚éƒS[ƒXƒgj
+    // æŠ±ãˆãŸã¾ã¾å·¦ã‚¯ãƒªãƒƒã‚¯ã—ãŸã‚‰ç½®ã‹ã‚Œã‚‹äºˆå®šã®ã‚´ãƒ¼ã‚¹ãƒˆï¼ˆå…ˆé ­ãŒã€ç‹™ã£ã¦ã„ã‚‹ã‚´ãƒ¼ã‚¹ãƒˆï¼‰
     private readonly List<GhostBlock> aimPlan = new List<GhostBlock>();
     private readonly List<GhostBlock> newPlan = new List<GhostBlock>();
 
-    // « orderBuf ‚Ìs‚ğÁ‚µ‚ÄA‚±‚±‚É“ü‚ê‚é
+    // â†“ orderBuf ã®è¡Œã‚’æ¶ˆã—ã¦ã€ã“ã“ã«å…¥ã‚Œã‚‹
     private readonly List<KeyValuePair<float, GhostBlock>> sideA = new List<KeyValuePair<float, GhostBlock>>();
     private readonly List<KeyValuePair<float, GhostBlock>> sideB = new List<KeyValuePair<float, GhostBlock>>();
 
@@ -79,11 +83,11 @@ public class BlockGrabber : MonoBehaviour
             return;
         }
 
-        // ‰½‚à‚¿o‚µ‚Ä‚¢‚È‚­‚ÄA‚Ä‚é”‚É‹ó‚«‚ª‚ ‚é‚Æ‚«‚¾‚¯A’Í‚ß‚éƒuƒƒbƒN‚É˜gü‚ğo‚·
+        // ä½•ã‚‚æŒã¡å‡ºã—ã¦ã„ãªãã¦ã€æŒã¦ã‚‹æ•°ã«ç©ºããŒã‚ã‚‹ã¨ãã ã‘ã€æ´ã‚ã‚‹ãƒ–ãƒ­ãƒƒã‚¯ã«æ ç·šã‚’å‡ºã™
         bool canPickUp = held == null && Total < stats.CarryCapacity;
         SetHovered(canPickUp ? FindGrabbable() : null);
 
-        // •ø‚¦‚Ä‚¢‚éƒuƒƒbƒN‚ª‚ ‚ê‚ÎA’u‚©‚ê‚é—\’è‚ÌƒS[ƒXƒg‚ğ‚·‚×‚Ä—Î‚É‚·‚é
+        // æŠ±ãˆã¦ã„ã‚‹ãƒ–ãƒ­ãƒƒã‚¯ãŒã‚ã‚Œã°ã€ç½®ã‹ã‚Œã‚‹äºˆå®šã®ã‚´ãƒ¼ã‚¹ãƒˆã‚’ã™ã¹ã¦ç·‘ã«ã™ã‚‹
         UpdateAimPlan();
 
         if (Input.GetMouseButtonDown(0))
@@ -120,7 +124,7 @@ public class BlockGrabber : MonoBehaviour
     {
         if (held == null) return;
 
-        // –Ú•WˆÊ’u‚Ö‘¬“x‚Å’Ç]‚·‚éi•Ç‚â°‚É‚ÍÕ“Ë‚µ‚Ä~‚Ü‚éj
+        // ç›®æ¨™ä½ç½®ã¸é€Ÿåº¦ã§è¿½å¾“ã™ã‚‹ï¼ˆå£ã‚„åºŠã«ã¯è¡çªã—ã¦æ­¢ã¾ã‚‹ï¼‰
         Rigidbody rb = held.Body;
         Vector3 target = cameraTransform.position + cameraTransform.forward * holdDistance;
         SetVelocity(rb, Vector3.ClampMagnitude((target - rb.position) * followSpeed, maxSpeed));
@@ -129,16 +133,16 @@ public class BlockGrabber : MonoBehaviour
         rb.angularVelocity = Vector3.zero;
     }
 
-    // ---------- ’Í‚Ş‘ÎÛ ----------
+    // ---------- æ´ã‚€å¯¾è±¡ ----------
 
-    /// <summary>‹ü‚Ìæ‚É‚ ‚é’Í‚ß‚éƒuƒƒbƒN‚ğ•Ô‚·i‚È‚¯‚ê‚Înullj</summary>
+    /// <summary>è¦–ç·šã®å…ˆã«ã‚ã‚‹æ´ã‚ã‚‹ãƒ–ãƒ­ãƒƒã‚¯ã‚’è¿”ã™ï¼ˆãªã‘ã‚Œã°nullï¼‰</summary>
     private Grabbable FindGrabbable()
     {
         if (!Physics.Raycast(cameraTransform.position, cameraTransform.forward, out RaycastHit hit,
                 stats.ReachDistance, ~0, QueryTriggerInteraction.Ignore)) return null;
 
-        var g = hit.collider.GetComponentInParent<Grabbable>(); // ’n–Ê‚È‚Ç‚Í null
-        if (g == null || g.Locked) return null;                 // İ’uÏ‚İ‚ÌƒuƒƒbƒN‚Í’Í‚ß‚È‚¢
+        var g = hit.collider.GetComponentInParent<Grabbable>(); // åœ°é¢ãªã©ã¯ null
+        if (g == null || g.Locked) return null;                 // è¨­ç½®æ¸ˆã¿ã®ãƒ–ãƒ­ãƒƒã‚¯ã¯æ´ã‚ãªã„
         return g;
     }
 
@@ -150,13 +154,13 @@ public class BlockGrabber : MonoBehaviour
         if (hovered != null) hovered.SetHighlighted(true);
     }
 
-    // ---------- ‚í‚«‚É•ø‚¦‚é ----------
+    // ---------- ã‚ãã«æŠ±ãˆã‚‹ ----------
 
     private void PickUp(Grabbable g)
     {
         SetHovered(null);
 
-        // ƒS[ƒXƒg‚Éİ’uÏ‚İ‚Ì‚à‚Ì‚È‚çAƒS[ƒXƒg‚ğ‹ó‚«‚É–ß‚·
+        // ã‚´ãƒ¼ã‚¹ãƒˆã«è¨­ç½®æ¸ˆã¿ã®ã‚‚ã®ãªã‚‰ã€ã‚´ãƒ¼ã‚¹ãƒˆã‚’ç©ºãã«æˆ»ã™
         if (g.SnappedGhost != null)
         {
             g.SnappedGhost.Vacate();
@@ -166,7 +170,7 @@ public class BlockGrabber : MonoBehaviour
         AddToCarry(g);
     }
 
-    /// <summary>ƒuƒƒbƒN‚ğ•¨—‚ÆÕ“Ë‚©‚çŠO‚µ‚ÄA‚í‚«‚ÌÏ‚İR‚É‰Á‚¦‚é</summary>
+    /// <summary>ãƒ–ãƒ­ãƒƒã‚¯ã‚’ç‰©ç†ã¨è¡çªã‹ã‚‰å¤–ã—ã¦ã€ã‚ãã®ç©ã¿å±±ã«åŠ ãˆã‚‹</summary>
     private void AddToCarry(Grabbable g)
     {
         Rigidbody rb = g.Body;
@@ -176,10 +180,10 @@ public class BlockGrabber : MonoBehaviour
             rb.angularVelocity = Vector3.zero;
         }
         rb.useGravity = false;
-        rb.interpolation = RigidbodyInterpolation.None; // eiƒvƒŒƒCƒ„[j‚É’Ç]‚³‚¹‚é‚½‚ß
+        rb.interpolation = RigidbodyInterpolation.None; // è¦ªï¼ˆãƒ—ãƒ¬ã‚¤ãƒ¤ãƒ¼ï¼‰ã«è¿½å¾“ã•ã›ã‚‹ãŸã‚
         rb.isKinematic = true;
 
-        // ‚Ù‚©‚ÌƒuƒƒbƒN‚â’nŒ`‚ÆŠ±Â‚µ‚È‚¢‚æ‚¤AÕ“Ë‚ğØ‚é
+        // ã»ã‹ã®ãƒ–ãƒ­ãƒƒã‚¯ã‚„åœ°å½¢ã¨å¹²æ¸‰ã—ãªã„ã‚ˆã†ã€è¡çªã‚’åˆ‡ã‚‹
         foreach (var c in g.GetComponentsInChildren<Collider>()) c.enabled = false;
 
         g.transform.SetParent(carryRoot, true);
@@ -187,7 +191,7 @@ public class BlockGrabber : MonoBehaviour
         LayoutCarried();
     }
 
-    /// <summary>‚í‚«‚ÌÏ‚İR‚ÌAˆê”Ôã‚ÌƒuƒƒbƒN‚ğ–Ú‚Ì‘O‚Éo‚·</summary>
+    /// <summary>ã‚ãã®ç©ã¿å±±ã®ã€ä¸€ç•ªä¸Šã®ãƒ–ãƒ­ãƒƒã‚¯ã‚’ç›®ã®å‰ã«å‡ºã™</summary>
     private void TakeOut()
     {
         if (carried.Count == 0) return;
@@ -200,7 +204,7 @@ public class BlockGrabber : MonoBehaviour
         g.transform.SetParent(null, true);
         foreach (var c in g.GetComponentsInChildren<Collider>()) c.enabled = true;
 
-        // u‚É–Ú‚Ì‘O‚Ö
+        // ç¬æ™‚ã«ç›®ã®å‰ã¸
         Vector3 pos = cameraTransform.position + cameraTransform.forward * holdDistance;
         g.transform.SetPositionAndRotation(pos, YawRotation());
 
@@ -215,14 +219,14 @@ public class BlockGrabber : MonoBehaviour
         rotOffset = Quaternion.identity;
         held = g;
 
-        // ‚¿o‚µ‚Ä‚¢‚éŠÔ‚ÍƒvƒŒƒCƒ„[‚ÆÕ“Ë‚³‚¹‚È‚¢
+        // æŒã¡å‡ºã—ã¦ã„ã‚‹é–“ã¯ãƒ—ãƒ¬ã‚¤ãƒ¤ãƒ¼ã¨è¡çªã•ã›ãªã„
         heldColliders = g.GetComponentsInChildren<Collider>();
         SetIgnorePlayerCollision(true);
 
         LayoutCarried();
     }
 
-    /// <summary>–Ú‚Ì‘O‚É‚¿o‚µ‚Ä‚¢‚éƒuƒƒbƒN‚ğA‚í‚«‚É–ß‚·</summary>
+    /// <summary>ç›®ã®å‰ã«æŒã¡å‡ºã—ã¦ã„ã‚‹ãƒ–ãƒ­ãƒƒã‚¯ã‚’ã€ã‚ãã«æˆ»ã™</summary>
     private void Stow()
     {
         Grabbable g = held;
@@ -240,7 +244,7 @@ public class BlockGrabber : MonoBehaviour
         AddToCarry(g);
     }
 
-    /// <summary>‚í‚«‚ÌƒuƒƒbƒN‚ğA‰º‚©‚ç‡‚ÉÏ‚İd‚Ë‚Ä•À‚×’¼‚·</summary>
+    /// <summary>ã‚ãã®ãƒ–ãƒ­ãƒƒã‚¯ã‚’ã€ä¸‹ã‹ã‚‰é †ã«ç©ã¿é‡ã­ã¦ä¸¦ã¹ç›´ã™</summary>
     private void LayoutCarried()
     {
         carryRoot.localPosition = carryOffset;
@@ -262,9 +266,9 @@ public class BlockGrabber : MonoBehaviour
         return box != null ? box.size.y * g.transform.lossyScale.y : 0.4f;
     }
 
-    // ---------- •ø‚¦‚½‚Ü‚Ü‘_‚Á‚Ä’u‚­ ----------
+    // ---------- æŠ±ãˆãŸã¾ã¾ç‹™ã£ã¦ç½®ã ----------
 
-    /// <summary>’u‚©‚ê‚é—\’è‚ÌƒS[ƒXƒg‚ğ‹‚ß‚ÄA—Î‚É‚·‚éiŠO‚ê‚½‚à‚Ì‚ÍŒ³‚ÌF‚É–ß‚·j</summary>
+    /// <summary>ç½®ã‹ã‚Œã‚‹äºˆå®šã®ã‚´ãƒ¼ã‚¹ãƒˆã‚’æ±‚ã‚ã¦ã€ç·‘ã«ã™ã‚‹ï¼ˆå¤–ã‚ŒãŸã‚‚ã®ã¯å…ƒã®è‰²ã«æˆ»ã™ï¼‰</summary>
     private void UpdateAimPlan()
     {
         newPlan.Clear();
@@ -290,7 +294,7 @@ public class BlockGrabber : MonoBehaviour
         aimPlan.Clear();
     }
 
-    /// <summary>‹ü‚ª’Ê‚Á‚Ä‚¢‚éA‚¢‚¿‚Î‚ñè‘O‚Ìu’u‚¯‚éƒS[ƒXƒgv‚ğ•Ô‚·iè‚ª“Í‚­”ÍˆÍ‚Ì‚İj</summary>
+    /// <summary>è¦–ç·šãŒé€šã£ã¦ã„ã‚‹ã€ã„ã¡ã°ã‚“æ‰‹å‰ã®ã€Œç½®ã‘ã‚‹ã‚´ãƒ¼ã‚¹ãƒˆã€ã‚’è¿”ã™ï¼ˆæ‰‹ãŒå±Šãç¯„å›²ã®ã¿ï¼‰</summary>
     private GhostBlock FindAimedGhost()
     {
         Grabbable top = carried[carried.Count - 1];
@@ -317,68 +321,82 @@ public class BlockGrabber : MonoBehaviour
     }
 
     /// <summary>
-    /// ’u‚­—\’è‚ÌƒS[ƒXƒg‚Ìˆê——‚ğì‚éBæ“ª‚Í‘_‚Á‚½ƒS[ƒXƒgB
-    /// ˆêŠ‡İ’u‚ª—LŒø‚È‚çA“¯‚¶’i‚Ì—Ö‚Ìã‚ÅAÅ‰‚ÌƒS[ƒXƒg‚Ì¶‰E‚ÉA‹ß‚¢‡‚ÉŒğŒİ‚ÉL‚°‚éB
-    /// ’u‚«Ï‚İEx‚¦‚È‚µ‚ÌƒS[ƒXƒg‚É“–‚½‚Á‚½‚çA‚»‚Ì•ûŒü‚Ì“WŠJ‚Í~‚ß‚éB
+    /// ç½®ãäºˆå®šã®ã‚´ãƒ¼ã‚¹ãƒˆã®ä¸€è¦§ã‚’ä½œã‚‹ã€‚å…ˆé ­ã¯ç‹™ã£ãŸã‚´ãƒ¼ã‚¹ãƒˆã€‚
+    /// ä¸€æ‹¬è¨­ç½®ãŒæœ‰åŠ¹ãªã‚‰ã€åŒã˜æ®µã®è¼ªã‚’ã€æœ€åˆã®ã‚´ãƒ¼ã‚¹ãƒˆã‹ã‚‰å·¦å³ã«ã€è¿‘ã„é †ã«äº¤äº’ã«é€²ã‚€ã€‚
+    /// ç½®ãæ¸ˆã¿ãƒ»æ”¯ãˆãªã—ã®ã‚´ãƒ¼ã‚¹ãƒˆã«å½“ãŸã£ãŸã‚‰ã€ãã®æ–¹å‘ã¯æ­¢ã‚ã‚‹ã€‚å·¦å³ãŒå‡ºä¼šã£ãŸã‚‰çµ‚ã‚ã‚Šã€‚
+    /// </summary>
+    /// <summary>
+    /// ç½®ãäºˆå®šã®ã‚´ãƒ¼ã‚¹ãƒˆã®ä¸€è¦§ã‚’ä½œã‚‹ã€‚å…ˆé ­ã¯ç‹™ã£ãŸã‚´ãƒ¼ã‚¹ãƒˆã€‚
+    /// ä¸€æ‹¬è¨­ç½®ãŒæœ‰åŠ¹ãªã‚‰ã€åŒã˜æ®µã®è¼ªã‚’ã€æœ€åˆã®ã‚´ãƒ¼ã‚¹ãƒˆã‹ã‚‰å·¦å³ã«ã€1ã¤ãšã¤äº¤äº’ã«é€²ã‚€ã€‚
+    /// ç½®ãæ¸ˆã¿ãƒ»ç©ºç™½ï¼ˆã‚´ãƒ¼ã‚¹ãƒˆãŒå‡ºã¦ã„ãªã„ï¼‰ãƒ»æ”¯ãˆãªã—ã®å ´æ‰€ã«å½“ãŸã£ãŸã‚‰ã€ãã®æ–¹å‘ã¯æ­¢ã‚ã‚‹ã€‚
     /// </summary>
     private void BuildPlan(GhostBlock first, List<GhostBlock> plan)
     {
         plan.Add(first);
 
         Transform center = first.RingCenter;
-        if (!(bulkAlwaysOn || stats.Has(StatKeys.BulkPlace)) || center == null) return;
+        int n = first.CountInLayer;
+        if (!(bulkAlwaysOn || stats.Has(StatKeys.BulkPlace)) || center == null || n < 2) return;
 
-        Vector3 c = center.position;
-        Vector3 r0 = first.transform.position - c;
-        r0.y = 0f;
-        if (r0.sqrMagnitude < 0.0001f) return;
+        // ã“ã®æ®µã®è¼ªã®ã€ç•ªå·ã”ã¨ã®ã‚´ãƒ¼ã‚¹ãƒˆã€‚å‡ºã¦ã„ãªã„å ´æ‰€ï¼ˆä¸‹ã«æ”¯ãˆãŒãªãã¦éè¡¨ç¤ºï¼‰ã¯ null ï¼ ç©ºç™½
+        if (ringSlots.Length != n) ringSlots = new GhostBlock[n];
+        else System.Array.Clear(ringSlots, 0, n);
 
-        // “¯‚¶’iE“¯‚¶—Ö‚ÌƒS[ƒXƒg‚ğAÅ‰‚ÌƒS[ƒXƒg‚©‚ç‚ÌŠp“x‚ÅA¶‰E‚ÉU‚è•ª‚¯‚é
-        // i’u‚«Ï‚İ‚Ì‚à‚Ì‚àŠÜ‚ß‚éB’u‚«Ï‚İ‚ÌêŠ‚ÅA‚»‚Ì•ûŒü‚Ì“WŠJ‚ğ~‚ß‚é‚½‚ßj
-        sideA.Clear();
-        sideB.Clear();
         foreach (var gb in GhostBlock.All)
-        {
-            if (gb == first || gb.RingCenter != center) continue;
-            if (Mathf.Abs(gb.transform.position.y - first.transform.position.y) > bulkLayerTolerance) continue;
+            if (gb.RingCenter == center && gb.Layer == first.Layer && gb.IndexInLayer < n)
+                ringSlots[gb.IndexInLayer] = gb;
 
-            Vector3 r = gb.transform.position - c;
-            r.y = 0f;
-            float angle = Vector3.SignedAngle(r0, r, Vector3.up);
-            if (Mathf.Abs(angle) < 0.5f) continue;
-
-            (angle > 0f ? sideA : sideB).Add(new KeyValuePair<float, GhostBlock>(Mathf.Abs(angle), gb));
-        }
-        sideA.Sort((x, y) => x.Key.CompareTo(y.Key)); // ‹ß‚¢‡
-        sideB.Sort((x, y) => x.Key.CompareTo(y.Key));
-
-        // ¶‰E‚ÉŒğŒİ‚ÉL‚°‚é
+        // å³ï¼ˆç•ªå·ãŒå¢—ãˆã‚‹å‘ãï¼‰ã¨å·¦ï¼ˆæ¸›ã‚‹å‘ãï¼‰ã«ã€1ã¤ãšã¤äº¤äº’ã«é€²ã‚€
         Grabbable top = carried[carried.Count - 1];
-        int a = 0, b = 0;
-        bool aOpen = true, bOpen = true;
-        while (plan.Count < carried.Count && (aOpen || bOpen))
+        bool log = debugBulk && Input.GetMouseButtonDown(0);
+        int fi = first.IndexInLayer;
+        int r = 1, l = 1;
+        int remaining = n - 1;               // æœ€åˆã®ã‚´ãƒ¼ã‚¹ãƒˆä»¥å¤–ã®æ•°ã€‚å·¦å³ãŒå‡ºä¼šã£ãŸã‚‰0ã«ãªã‚‹
+        bool rightOpen = true, leftOpen = true;
+
+        while (plan.Count < carried.Count && remaining > 0 && (rightOpen || leftOpen))
         {
-            if (aOpen) aOpen = TryExpand(sideA, ref a, plan, top);
-            if (plan.Count >= carried.Count) break;
-            if (bOpen) bOpen = TryExpand(sideB, ref b, plan, top);
+            if (rightOpen)
+            {
+                rightOpen = TryAdd(ringSlots[(fi + r) % n], plan, top, log);
+                if (rightOpen) { r++; remaining--; }
+            }
+            if (plan.Count >= carried.Count || remaining <= 0) break;
+
+            if (leftOpen)
+            {
+                leftOpen = TryAdd(ringSlots[((fi - l) % n + n) % n], plan, top, log);
+                if (leftOpen) { l++; remaining--; }
+            }
         }
+
+        if (log) Debug.Log($"ä¸€æ‹¬è¨­ç½®: è¨ˆç”» {plan.Count} å€‹ / æŠ±ãˆã¦ã„ã‚‹ {carried.Count} å€‹ï¼ˆã“ã®æ®µã®ã‚´ãƒ¼ã‚¹ãƒˆ {n} å€‹ï¼‰");
     }
 
-    /// <summary>‚»‚Ì‘¤‚ÌŸ‚ÌƒS[ƒXƒg‚ğ1‚Â‰Á‚¦‚éB’u‚¯‚È‚¢i’u‚«Ï‚İEx‚¦‚È‚µE’[j‚È‚çA‚»‚Ì‘¤‚ÍI‚í‚è</summary>
-    private static bool TryExpand(List<KeyValuePair<float, GhostBlock>> side, ref int index,
-                                  List<GhostBlock> plan, Grabbable top)
+    /// <summary>ç½®ã‘ã‚‹ãªã‚‰è¨ˆç”»ã«åŠ ãˆã‚‹ã€‚ç½®ã‘ãªã„ï¼ˆç©ºç™½ãƒ»ç½®ãæ¸ˆã¿ãƒ»æ”¯ãˆãªã—ï¼‰ãªã‚‰ã€ãã®æ–¹å‘ã¯çµ‚ã‚ã‚Š</summary>
+    private static bool TryAdd(GhostBlock gb, List<GhostBlock> plan, Grabbable top, bool log)
     {
-        if (index >= side.Count) return false;
-
-        GhostBlock gb = side[index].Value;
-        if (!gb.IsFree || !gb.HasSupport(top)) return false;
+        if (gb == null)
+        {
+            if (log) Debug.Log("ä¸€æ‹¬è¨­ç½®: ç©ºç™½ï¼ˆã‚´ãƒ¼ã‚¹ãƒˆãŒå‡ºã¦ã„ãªã„å ´æ‰€ï¼‰ã§æ­¢ã¾ã‚Šã¾ã—ãŸ");
+            return false;
+        }
+        if (!gb.IsFree)
+        {
+            if (log) Debug.Log("ä¸€æ‹¬è¨­ç½®: ç½®ãæ¸ˆã¿ã®å ´æ‰€ã§æ­¢ã¾ã‚Šã¾ã—ãŸ");
+            return false;
+        }
+        if (!gb.HasSupport(top))
+        {
+            if (log) Debug.Log($"ä¸€æ‹¬è¨­ç½®: ä¸‹ã«æ”¯ãˆãŒãªãã¦æ­¢ã¾ã‚Šã¾ã—ãŸï¼ˆé«˜ã• {gb.transform.position.y:F2}ï¼‰");
+            return false;
+        }
 
         plan.Add(gb);
-        index++;
         return true;
     }
 
-    /// <summary>—Î‚ÌƒS[ƒXƒg‚·‚×‚Ä‚ÉA‚í‚«‚ÌƒuƒƒbƒN‚ğ’u‚­</summary>
+    /// <summary>ç·‘ã®ã‚´ãƒ¼ã‚¹ãƒˆã™ã¹ã¦ã«ã€ã‚ãã®ãƒ–ãƒ­ãƒƒã‚¯ã‚’ç½®ã</summary>
     private void PlaceFromPlan()
     {
         var plan = new List<GhostBlock>(aimPlan);
@@ -391,7 +409,7 @@ public class BlockGrabber : MonoBehaviour
         }
     }
 
-    /// <summary>‚í‚«‚Ìˆê”Ôã‚ÌƒuƒƒbƒN‚ğA‚»‚ÌƒS[ƒXƒg‚ÌˆÊ’u‚ÉŒÅ’è‚·‚é</summary>
+    /// <summary>ã‚ãã®ä¸€ç•ªä¸Šã®ãƒ–ãƒ­ãƒƒã‚¯ã‚’ã€ãã®ã‚´ãƒ¼ã‚¹ãƒˆã®ä½ç½®ã«å›ºå®šã™ã‚‹</summary>
     private void PlaceTopCarried(GhostBlock ghost)
     {
         Grabbable g = carried[carried.Count - 1];
@@ -405,17 +423,17 @@ public class BlockGrabber : MonoBehaviour
         rb.interpolation = RigidbodyInterpolation.Interpolate;
         rb.isKinematic = true;
 
-        g.Locked = true;                 // ‚±‚êˆÈ~‚Í’Í‚ß‚È‚¢
+        g.Locked = true;                 // ã“ã‚Œä»¥é™ã¯æ´ã‚ãªã„
         ghost.SetHighlight(false);
         ghost.Occupy(g);
         g.SnappedGhost = ghost;
-        progress.AddBlockPoints();       // ƒ|ƒCƒ“ƒgŠl“¾
+        progress.AddBlockPoints();       // ãƒã‚¤ãƒ³ãƒˆç²å¾—
 
         Physics.SyncTransforms();
         LayoutCarried();
     }
 
-    // ---------- ‚¿o‚µ‚Ä’u‚­ ----------
+    // ---------- æŒã¡å‡ºã—ã¦ç½®ã ----------
 
     private void Release()
     {
@@ -428,18 +446,18 @@ public class BlockGrabber : MonoBehaviour
 
         if (candidate != null)
         {
-            // ³‚µ‚¢ˆÊ’u‚Éİ’uiŒÅ’èj
+            // æ­£ã—ã„ä½ç½®ã«è¨­ç½®ï¼ˆå›ºå®šï¼‰
             candidate.SetHighlight(false);
             g.transform.SetPositionAndRotation(candidate.transform.position, candidate.transform.rotation);
             rb.isKinematic = true;
-            g.Locked = true;                 // ‚±‚êˆÈ~‚Í’Í‚ß‚È‚¢
+            g.Locked = true;                 // ã“ã‚Œä»¥é™ã¯æ´ã‚ãªã„
             candidate.Occupy(g);
             g.SnappedGhost = candidate;
-            progress.AddBlockPoints();       // ƒ|ƒCƒ“ƒgŠl“¾
+            progress.AddBlockPoints();       // ãƒã‚¤ãƒ³ãƒˆç²å¾—
         }
         else
         {
-            // •’Ê‚É’u‚­id—Í‚Å—‰º‚µ‚ÄA’ˆ‚É‚Íc‚ç‚È‚¢j
+            // æ™®é€šã«ç½®ãï¼ˆé‡åŠ›ã§è½ä¸‹ã—ã¦ã€å®™ã«ã¯æ®‹ã‚‰ãªã„ï¼‰
             rb.useGravity = true;
         }
 
@@ -448,7 +466,7 @@ public class BlockGrabber : MonoBehaviour
         heldColliders = null;
     }
 
-    /// <summary>İ’u‚Å‚«‚éÅŠñ‚è‚ÌƒS[ƒXƒg‚ğ’T‚µ‚Ä—Î‚É‚·‚é</summary>
+    /// <summary>è¨­ç½®ã§ãã‚‹æœ€å¯„ã‚Šã®ã‚´ãƒ¼ã‚¹ãƒˆã‚’æ¢ã—ã¦ç·‘ã«ã™ã‚‹</summary>
     private void UpdateCandidate()
     {
         GhostBlock best = null;
@@ -487,7 +505,7 @@ public class BlockGrabber : MonoBehaviour
 #endif
     }
 
-    // ‰æ–Ê’†‰›‚ÌÆ€B’Êí‚Í”’AE‚¦‚éƒuƒƒbƒN‚ğŒ©‚Ä‚¢‚é‚Æ‚«‚Í‰©A’u‚­—\’è‚ÌƒS[ƒXƒg‚ğ‘_‚Á‚Ä‚¢‚é‚Æ‚«‚Í—Î
+    // ç”»é¢ä¸­å¤®ã®ç…§æº–ã€‚é€šå¸¸ã¯ç™½ã€æ‹¾ãˆã‚‹ãƒ–ãƒ­ãƒƒã‚¯ã‚’è¦‹ã¦ã„ã‚‹ã¨ãã¯é»„ã€ç½®ãäºˆå®šã®ã‚´ãƒ¼ã‚¹ãƒˆã‚’ç‹™ã£ã¦ã„ã‚‹ã¨ãã¯ç·‘
     private void OnGUI()
     {
         if (Cursor.lockState != CursorLockMode.Locked || SkillTreeUI.IsOpen) return;
@@ -500,7 +518,7 @@ public class BlockGrabber : MonoBehaviour
         float cy = Screen.height * 0.5f;
         Color prev = GUI.color;
 
-        GUI.color = Color.black;                                              // Œ©‚â‚·‚¢‚æ‚¤‚É•‚¢‰
+        GUI.color = Color.black;                                              // è¦‹ã‚„ã™ã„ã‚ˆã†ã«é»’ã„ç¸
         GUI.DrawTexture(new Rect(cx - 3f, cy - 3f, 6f, 6f), Texture2D.whiteTexture);
         GUI.color = c;
         GUI.DrawTexture(new Rect(cx - 2f, cy - 2f, 4f, 4f), Texture2D.whiteTexture);

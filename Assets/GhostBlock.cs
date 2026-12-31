@@ -48,6 +48,11 @@ public class GhostBlock : MonoBehaviour
     /// <summary>このゴーストが並んでいる輪の中心（TowerGhostGenerator が設定する）</summary>
     public Transform RingCenter { get; set; }
 
+    /// <summary>輪の中での位置（TowerGhostGenerator が設定する）</summary>
+    public int Layer { get; set; }          // 何段目か
+    public int IndexInLayer { get; set; }   // その段の何番目か（輪に沿って隣が+1、-1）
+    public int CountInLayer { get; set; }   // その段のゴーストの総数
+
     /// <summary>まだブロックが置かれていないか</summary>
     public bool IsFree => Occupant == null;
 

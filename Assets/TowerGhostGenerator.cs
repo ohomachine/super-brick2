@@ -17,11 +17,12 @@ public class TowerGhostGenerator : MonoBehaviour
     [Header("ブロック")]
     [Tooltip("運ぶ本物のブロックのプレハブ（Grabbable と BoxCollider が必要）")]
     [SerializeField] private Grabbable blockPrefab;
+    [SerializeField] private float snapDistance = 0.4f;
+    [SerializeField] private TangentAxis tangentAxis = TangentAxis.LocalZ;
+
     [Header("点線の枠")]
     [SerializeField] private float dashLength = 0.06f;   // 線1本の長さ（すき間も同じ長さ）
     [SerializeField] private float lineWidth = 0.015f;
-    [SerializeField] private float snapDistance = 0.4f;
-    [SerializeField] private TangentAxis tangentAxis = TangentAxis.LocalZ;
 
     [Header("積み方")]
     [SerializeField] private int layerCount = 20;
@@ -49,6 +50,8 @@ public class TowerGhostGenerator : MonoBehaviour
     private class Slot
     {
         public int layer;
+        public int index;        // その段の何番目か
+        public int layerCount;   // その段の総数
         public Vector3 pos;
         public Quaternion rot;
         public readonly List<Slot> supporters = new List<Slot>();  // 真下で支えになる置き場所
@@ -73,8 +76,8 @@ public class TowerGhostGenerator : MonoBehaviour
             Debug.LogError("TowerGhostGenerator: blockPrefab（BoxCollider付き）を設定してください");
             return;
         }
-        blockSize = size;                                      // ← 追加
-        dashMaterial = DashedBox.CreateMaterial(dashLength);   // ← 追加
+        blockSize = size;
+        dashMaterial = DashedBox.CreateMaterial(dashLength);
 
         if (GhostRoot != null) Destroy(GhostRoot.gameObject);
         GhostRoot = new GameObject("TowerGhosts").transform;
@@ -83,17 +86,15 @@ public class TowerGhostGenerator : MonoBehaviour
         BuildSlots(size);
 
         // 最下段だけ最初から出す
+        int first = 0;
         foreach (var s in slots)
-            if (s.layer == 0) CreateGhost(s);
+        {
+            if (s.layer != 0) continue;
+            CreateGhost(s);
+            first++;
+        }
 
-        Debug.Log($"TowerGhostGenerator: 置き場所 {slots.Count} 個（必要なブロック数の目安）、最初に出すゴースト {CountLayer0()} 個");
-    }
-
-    private int CountLayer0()
-    {
-        int c = 0;
-        foreach (var s in slots) if (s.layer == 0) c++;
-        return c;
+        Debug.Log($"TowerGhostGenerator: 置き場所 {slots.Count} 個（必要なブロック数の目安）、最初に出すゴースト {first} 個");
     }
 
     // ---------- 置き場所データの作成 ----------
@@ -106,10 +107,14 @@ public class TowerGhostGenerator : MonoBehaviour
         foreach (var (layer, pos, rot) in Layout(size))
         {
             while (byLayer.Count <= layer) byLayer.Add(new List<Slot>());
-            var s = new Slot { layer = layer, pos = pos, rot = rot };
+            var s = new Slot { layer = layer, pos = pos, rot = rot, index = byLayer[layer].Count };
             byLayer[layer].Add(s);
             slots.Add(s);
         }
+
+        // 各段の総数を設定する
+        foreach (var list in byLayer)
+            foreach (var s in list) s.layerCount = list.Count;
 
         // 真下の段のうち、水平方向で近いものを「支え」とする
         float along = tangentAxis == TangentAxis.LocalZ ? size.z : size.x;
@@ -147,7 +152,10 @@ public class TowerGhostGenerator : MonoBehaviour
 
         var gb = obj.AddComponent<GhostBlock>();
         gb.Setup(blockPrefab.blockType, snapDistance);
-        gb.RingCenter = transform;   // ← 追加（輪に沿って並べるために、塔の中心を教える）
+        gb.RingCenter = transform;          // 輪の情報（一括設置で使う）
+        gb.Layer = s.layer;
+        gb.IndexInLayer = s.index;
+        gb.CountInLayer = s.layerCount;
         gb.Occupied += _ => OnSlotOccupied(s);
         gb.Vacated += _ => OnSlotVacated(s);
         s.ghost = gb;
@@ -258,7 +266,7 @@ public class TowerGhostGenerator : MonoBehaviour
         size = Vector3.Scale(box.size, blockPrefab.transform.localScale);
         return true;
     }
-    
+
     /// <summary>オブジェクトを選択している間、再生前でも全体の配置をワイヤーで確認できる</summary>
     private void OnDrawGizmosSelected()
     {
