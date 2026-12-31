@@ -58,6 +58,8 @@ public class FirstPersonController : MonoBehaviour
 
     private void Update()
     {
+        if (SkillTreeUI.IsOpen) return;   // Å© í«â¡
+
         if (Input.GetKeyDown(KeyCode.Escape)) LockCursor(false);
         if (Input.GetMouseButtonDown(0) && Cursor.lockState != CursorLockMode.Locked) LockCursor(true);
 
