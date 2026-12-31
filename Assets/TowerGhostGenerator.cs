@@ -147,6 +147,7 @@ public class TowerGhostGenerator : MonoBehaviour
 
         var gb = obj.AddComponent<GhostBlock>();
         gb.Setup(blockPrefab.blockType, snapDistance);
+        gb.RingCenter = transform;   // ← 追加（輪に沿って並べるために、塔の中心を教える）
         gb.Occupied += _ => OnSlotOccupied(s);
         gb.Vacated += _ => OnSlotVacated(s);
         s.ghost = gb;

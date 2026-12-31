@@ -41,9 +41,15 @@ public class GhostBlock : MonoBehaviour
     /// <summary>種類・空き・距離の条件を満たすか</summary>
     public bool CanAccept(Grabbable g)
     {
-        if (Occupant != null || g.blockType != acceptedType) return false;
+        if (Occupant != null) return false;
         return (g.transform.position - transform.position).sqrMagnitude <= snapDistance * snapDistance;
     }
+
+    /// <summary>このゴーストが並んでいる輪の中心（TowerGhostGenerator が設定する）</summary>
+    public Transform RingCenter { get; set; }
+
+    /// <summary>まだブロックが置かれていないか</summary>
+    public bool IsFree => Occupant == null;
 
     /// <summary>ゴーストの位置の真下に地面や他のブロックがあるか（宙に浮く設置を防ぐ）</summary>
     public bool HasSupport(Grabbable g)

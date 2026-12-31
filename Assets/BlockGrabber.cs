@@ -3,12 +3,14 @@ using UnityEngine;
 
 /// <summary>
 /// プレイヤーに付ける。
-/// 左クリック: 拾う（わきへ）／目の前に持っているブロックを置く
+/// 左クリック: 拾う（わきへ）／目の前に持ち出しているブロックを置く／抱えたまま狙ったゴーストに置く
 /// 右クリック: わきから1個出す／目の前のブロックをわきに戻す
 /// R: 持ち出し中のブロックを90度回転
 /// </summary>
 public class BlockGrabber : MonoBehaviour
 {
+    public enum BulkDirection { Right, Left }
+
     [SerializeField] private Transform cameraTransform;
     [SerializeField] private float holdDistance = 2.5f;
     [SerializeField] private float followSpeed = 15f;
@@ -19,6 +21,18 @@ public class BlockGrabber : MonoBehaviour
     [SerializeField] private Vector3 carryOffset = new Vector3(0.6f, 0.3f, 0.2f);
     [SerializeField] private float carryGap = 0.01f;
 
+    [Header("狙って置く（抱えたまま左クリック）")]
+    [Tooltip("視線がゴーストの中心からこの距離以内を通っていれば、そのゴーストを狙っているとみなす")]
+    [SerializeField] private float aimRadius = 0.4f;
+
+    [Header("一括設置（輪に沿って）")]
+    [Tooltip("テスト用: スキルを取得していなくても一括設置を有効にする")]
+    [SerializeField] private bool bulkAlwaysOn = false;
+    [Tooltip("最初のゴーストから、プレイヤーから見てどちら回りに並べるか")]
+    [SerializeField] private BulkDirection bulkDirection = BulkDirection.Right;
+    [Tooltip("同じ段とみなす高さの差")]
+    [SerializeField] private float bulkLayerTolerance = 0.1f;
+
     private PlayerProgress progress;
     private PlayerStats stats;
     private Transform carryRoot;
@@ -26,10 +40,15 @@ public class BlockGrabber : MonoBehaviour
 
     private Grabbable held;         // 目の前に持ち出しているブロック
     private Grabbable hovered;      // 視線の先にある掴めるブロック（枠線表示中）
-    private GhostBlock candidate;
+    private GhostBlock candidate;   // 持ち出し中のブロックの設置先
     private Quaternion rotOffset;
     private Collider[] playerColliders;
     private Collider[] heldColliders;
+
+    // 抱えたまま左クリックしたら置かれる予定のゴースト（先頭が、狙っているゴースト）
+    private readonly List<GhostBlock> aimPlan = new List<GhostBlock>();
+    private readonly List<GhostBlock> newPlan = new List<GhostBlock>();
+    private readonly List<KeyValuePair<float, GhostBlock>> orderBuf = new List<KeyValuePair<float, GhostBlock>>();
 
     private int Total => carried.Count + (held != null ? 1 : 0);
 
@@ -41,6 +60,7 @@ public class BlockGrabber : MonoBehaviour
 
         progress = GetComponent<PlayerProgress>();
         if (progress == null) progress = gameObject.AddComponent<PlayerProgress>();
+
         stats = GetComponent<PlayerStats>();
         if (stats == null) stats = gameObject.AddComponent<PlayerStats>();
 
@@ -54,6 +74,7 @@ public class BlockGrabber : MonoBehaviour
         if (Cursor.lockState != CursorLockMode.Locked)
         {
             SetHovered(null);
+            ClearAimPlan();
             return;
         }
 
@@ -61,13 +82,20 @@ public class BlockGrabber : MonoBehaviour
         bool canPickUp = held == null && Total < stats.CarryCapacity;
         SetHovered(canPickUp ? FindGrabbable() : null);
 
+        // 抱えているブロックがあれば、置かれる予定のゴーストをすべて緑にする
+        UpdateAimPlan();
+
         if (Input.GetMouseButtonDown(0))
         {
-            if (held != null) Release();
-            else if (canPickUp)
+            if (held != null)
             {
-                var g = FindGrabbable();
+                Release();
+            }
+            else
+            {
+                Grabbable g = canPickUp ? FindGrabbable() : null;
                 if (g != null) PickUp(g);
+                else if (aimPlan.Count > 0) PlaceFromPlan();
             }
         }
 
@@ -106,7 +134,7 @@ public class BlockGrabber : MonoBehaviour
     private Grabbable FindGrabbable()
     {
         if (!Physics.Raycast(cameraTransform.position, cameraTransform.forward, out RaycastHit hit,
-        stats.ReachDistance, ~0, QueryTriggerInteraction.Ignore)) return null;
+                stats.ReachDistance, ~0, QueryTriggerInteraction.Ignore)) return null;
 
         var g = hit.collider.GetComponentInParent<Grabbable>(); // 地面などは null
         if (g == null || g.Locked) return null;                 // 設置済みのブロックは掴めない
@@ -162,6 +190,8 @@ public class BlockGrabber : MonoBehaviour
     private void TakeOut()
     {
         if (carried.Count == 0) return;
+
+        ClearAimPlan();
 
         Grabbable g = carried[carried.Count - 1];
         carried.RemoveAt(carried.Count - 1);
@@ -231,7 +261,148 @@ public class BlockGrabber : MonoBehaviour
         return box != null ? box.size.y * g.transform.lossyScale.y : 0.4f;
     }
 
-    // ---------- 置く ----------
+    // ---------- 抱えたまま狙って置く ----------
+
+    /// <summary>置かれる予定のゴーストを求めて、緑にする（外れたものは元の色に戻す）</summary>
+    private void UpdateAimPlan()
+    {
+        newPlan.Clear();
+        if (held == null && carried.Count > 0)
+        {
+            GhostBlock first = FindAimedGhost();
+            if (first != null) BuildPlan(first, newPlan);
+        }
+
+        foreach (var gb in aimPlan)
+            if (gb != null && gb != candidate && !newPlan.Contains(gb)) gb.SetHighlight(false);
+        foreach (var gb in newPlan)
+            if (!aimPlan.Contains(gb)) gb.SetHighlight(true);
+
+        aimPlan.Clear();
+        aimPlan.AddRange(newPlan);
+    }
+
+    private void ClearAimPlan()
+    {
+        foreach (var gb in aimPlan)
+            if (gb != null && gb != candidate) gb.SetHighlight(false);
+        aimPlan.Clear();
+    }
+
+    /// <summary>視線が通っている、いちばん手前の「置けるゴースト」を返す（手が届く範囲のみ）</summary>
+    private GhostBlock FindAimedGhost()
+    {
+        Grabbable top = carried[carried.Count - 1];
+
+        Vector3 origin = cameraTransform.position;
+        Vector3 dir = cameraTransform.forward;
+        float maxDist = stats.ReachDistance + 0.5f;
+
+        GhostBlock best = null;
+        float bestAlong = float.MaxValue;
+
+        foreach (var gb in GhostBlock.All)
+        {
+            Vector3 rel = gb.transform.position - origin;
+            float along = Vector3.Dot(rel, dir);
+            if (along < 0f || along > maxDist || along >= bestAlong) continue;
+            if (Vector3.Cross(dir, rel).magnitude > aimRadius) continue;
+            if (!gb.IsFree || !gb.HasSupport(top)) continue;
+
+            best = gb;
+            bestAlong = along;
+        }
+        return best;
+    }
+
+    /// <summary>
+    /// 置く予定のゴーストの一覧を作る。先頭は狙ったゴースト。
+    /// 一括設置が有効なら、同じ段の輪に沿って、抱えている数までのゴーストを続ける（距離は問わない）。
+    /// </summary>
+    private void BuildPlan(GhostBlock first, List<GhostBlock> plan)
+    {
+        plan.Add(first);
+
+        Transform center = first.RingCenter;
+        if (!(bulkAlwaysOn || stats.Has(StatKeys.BulkPlace)) || center == null) return;
+
+        Vector3 c = center.position;
+        Vector3 r0 = first.transform.position - c;
+        r0.y = 0f;
+        if (r0.sqrMagnitude < 0.0001f) return;
+
+        // 角度が増える向き（Unityでは上から見て時計回り）が、プレイヤーの右を向いているか
+        Vector3 tangent = Vector3.Cross(Vector3.up, r0).normalized;
+        Vector3 camRight = cameraTransform.right;
+        camRight.y = 0f;
+        float sign = Vector3.Dot(tangent, camRight) >= 0f ? 1f : -1f;
+        if (bulkDirection == BulkDirection.Left) sign = -sign;
+
+        // 同じ段・同じ輪のゴーストを、最初のゴーストからの回転角で並べる
+        orderBuf.Clear();
+        foreach (var gb in GhostBlock.All)
+        {
+            if (gb == first || gb.RingCenter != center) continue;
+            if (Mathf.Abs(gb.transform.position.y - first.transform.position.y) > bulkLayerTolerance) continue;
+
+            Vector3 r = gb.transform.position - c;
+            r.y = 0f;
+            float delta = Vector3.SignedAngle(r0, r, Vector3.up) * sign;
+            if (delta < 0f) delta += 360f;
+            if (delta < 0.5f) continue;
+
+            orderBuf.Add(new KeyValuePair<float, GhostBlock>(delta, gb));
+        }
+        orderBuf.Sort((a, b) => a.Key.CompareTo(b.Key));
+
+        // 抱えている数までを、近い順に追加する（空いていて、下に支えがあるものだけ）
+        Grabbable top = carried[carried.Count - 1];
+        foreach (var kv in orderBuf)
+        {
+            if (plan.Count >= carried.Count) break;
+            if (!kv.Value.IsFree || !kv.Value.HasSupport(top)) continue;
+            plan.Add(kv.Value);
+        }
+    }
+
+    /// <summary>緑のゴーストすべてに、わきのブロックを置く</summary>
+    private void PlaceFromPlan()
+    {
+        var plan = new List<GhostBlock>(aimPlan);
+        ClearAimPlan();
+
+        foreach (var gb in plan)
+        {
+            if (carried.Count == 0) break;
+            PlaceTopCarried(gb);
+        }
+    }
+
+    /// <summary>わきの一番上のブロックを、そのゴーストの位置に固定する</summary>
+    private void PlaceTopCarried(GhostBlock ghost)
+    {
+        Grabbable g = carried[carried.Count - 1];
+        carried.RemoveAt(carried.Count - 1);
+
+        g.transform.SetParent(null, true);
+        foreach (var c in g.GetComponentsInChildren<Collider>()) c.enabled = true;
+        g.transform.SetPositionAndRotation(ghost.transform.position, ghost.transform.rotation);
+
+        Rigidbody rb = g.Body;
+        rb.interpolation = RigidbodyInterpolation.Interpolate;
+        rb.isKinematic = true;
+
+        g.Locked = true;                 // これ以降は掴めない
+        ghost.SetHighlight(false);
+        ghost.Occupy(g);
+        g.SnappedGhost = ghost;
+        progress.AddBlockPoints();       // ポイント獲得
+
+        Physics.SyncTransforms();
+        LayoutCarried();
+    }
+
+    // ---------- 持ち出して置く ----------
 
     private void Release()
     {
